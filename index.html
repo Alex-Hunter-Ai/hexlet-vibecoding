@@ -4,70 +4,105 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Баланс — калькулятор ИМТ и калорий</title>
 <style>
+
 *{box-sizing:border-box}
-body{margin:0;background:#f4f7f6;color:#152f39;font:16px/1.45 Arial,sans-serif}
-header,strong,h2,.pair,.numbers,form span{display:flex;align-items:center}
-header{max-width:1160px;margin:auto;padding:24px;justify-content:space-between}
-strong{font-size:25px;letter-spacing:-1px;gap:10px}
+body{margin:0;background:#f4f7f6;color:#152f39;font:15px/1.4 Arial,sans-serif}
+header{width:min(1120px,94%);margin:auto;padding:16px 0;display:flex;align-items:center;justify-content:space-between}
+strong{display:flex;align-items:center;font-size:25px;letter-spacing:-1px;gap:10px}
 a{color:#08776b;text-decoration:none;font-weight:bold;font-size:14px}
-main{width:min(960px,92%);margin:34px auto;text-align:center}
-h1{font-size:clamp(32px,4vw,48px);line-height:1.12;letter-spacing:-.045em;margin:0}
-main>p,footer,#hint{color:#576c74}
-main>p{margin:14px auto 36px;font-size:17px}
-.grid{display:grid;grid-template-columns:1.14fr 1fr;gap:22px}
-form,section,details{border-radius:24px;padding:32px;background:white;box-shadow:0 6px 26px #173a4108;border:1px solid #e1e9e7;text-align:left;min-width:0}
-h2{font-size:23px;margin:0 0 22px;letter-spacing:-.03em}
+main{width:min(1120px,94%);margin:10px auto 16px;text-align:center}
+h1{font-size:clamp(28px,3vw,38px);line-height:1.15;letter-spacing:-.04em;margin:0}
+main>p{color:#576c74;margin:10px auto 22px}
+.grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);gap:20px;align-items:stretch}
+form,section,details{border-radius:20px;padding:24px;background:white;box-shadow:0 6px 26px #173a4108;border:1px solid #e1e9e7;text-align:left;min-width:0}
+h2{font-size:21px;margin:0 0 16px;letter-spacing:-.03em}
 fieldset,legend{margin:0;padding:0;border:0;min-width:0}
-label,legend,summary{font-size:15px;font-weight:600}
-.pair,.numbers{gap:12px;margin:8px 0 21px;align-items:start}
+label,legend{font-size:14px;font-weight:600}
+.pair,.numbers{display:flex;gap:10px;margin:6px 0 14px;align-items:start}
 label{flex:1;min-width:0}
-form span,select{height:50px;border:1px solid #cddad9;border-radius:12px;padding:0 14px;color:#62757d;font-weight:400}
+form span,select{display:flex;align-items:center;height:44px;border:1px solid #cddad9;border-radius:10px;padding:0 12px;color:#62757d;font-weight:400}
 .pair span{justify-content:center;cursor:pointer;font-weight:600}
 input[type=radio]{position:absolute;opacity:0;width:1px}
 :checked+span{background:#e5f7f2;color:#047366;border:1.5px solid #088776}
 :focus-visible+span,.numbers span:focus-within,select:focus{outline:2px solid #088776}
-.numbers span,select{margin-top:8px}
+.numbers span,select{margin-top:6px}
 input,select,button{width:100%;font:16px Arial;color:#152f39;background:white;min-width:0}
-input{border:none;outline:none;padding:0;font-size:18px}
+input{border:none;outline:none;padding:0}
 small{color:#ae2727}
 span:has([aria-invalid=true]){border-color:#ae2727}
-#hint,footer{font-size:14px;margin-top:8px}
-button{border:none;border-radius:13px;background:#087d70;color:white;font-weight:bold;margin-top:25px;height:54px;cursor:pointer}
+#hint,footer{font-size:13px;color:#576c74;margin-top:8px}
+.help{font-size:12px;color:#576c74;margin:-6px 0 14px}
+button{border:none;border-radius:11px;background:#087d70;color:white;font-weight:bold;margin-top:16px;height:44px;cursor:pointer}
 button:hover{background:#05675e}
 button span{display:inline;padding:0 0 0 10px;color:white;border:none;font-size:22px;vertical-align:-1px}
-section{background:#152f3c;color:#c0d2d7;text-align:center;display:flex;flex-direction:column;justify-content:center}
-section h2{justify-content:center;color:white;gap:7px;font-size:20px;margin-bottom:16px}
-.dial{position:relative;width:min(300px,100%);margin:0 auto}
+section{background:#152f3c;color:#c0d2d7;text-align:center;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:center;gap:0}
+section h2{color:white;font-size:18px;margin:0 0 16px}
+section h3{font-size:13px;font-weight:400;margin:0 0 12px}
+.current-result,.goal-result{min-width:0;padding:0 16px;font-size:13px}
+.goal-result{border-left:1px solid #ffffff30}
+.dial{position:relative;width:min(200px,100%);margin:0 auto}
 .dial svg{display:block;width:100%}
 #arc{fill:none;stroke-width:14;stroke-linecap:round}
 .bmi-value,.bmi-category{position:absolute;left:0;width:100%}
-.bmi-value{bottom:19%;font-size:56px;letter-spacing:-2px;color:white;line-height:1.15}
-.bmi-category{bottom:0;font-weight:bold}
-hr{width:100%;border:0;border-top:1px solid #ffffff30;margin:29px 0}
-.energy{color:#72ebca;font-size:18px;margin:-8px 0 0}
-.energy b{font-size:46px;letter-spacing:-1px}
-details{margin:20px auto;padding:20px 26px;border-radius:16px}
-summary{cursor:pointer;list-style:none;font-size:16px}
+.bmi-value{bottom:22%;font-size:38px;letter-spacing:-1px;color:white;line-height:1.1}
+.bmi-category{bottom:-8px;font-size:12px;font-weight:bold;white-space:nowrap}
+hr{width:100%;border:0;border-top:1px solid #ffffff30;margin:32px 0 18px}
+.energy{color:#72ebca;margin:0 0 8px}
+.energy b{display:block;font-size:32px;letter-spacing:-1px;line-height:1.2}
+.energy span{font-size:12px}
+#goalCaption{margin:0}
+#goalBmiHint{margin:14px 0 0;font-size:12px}
+#goalBmiHint:empty{display:none}
+.goal-note{grid-column:1/-1;font-size:12px;line-height:1.5;margin:24px 12px 0}
+details{margin:14px auto;padding:14px 20px;border-radius:12px}
+summary{cursor:pointer;list-style:none;font-size:14px;font-weight:600}
 summary:after{content:'+';float:right;color:#08776b;font-size:21px;line-height:1}
 details[open] summary:after{content:'−'}
-@media(max-width:780px){
-.grid{grid-template-columns:100%;gap:16px}
-main{max-width:520px;margin:18px auto}
-header{padding:18px 4%}
-form,section,details{padding:20px}
-.pair,.numbers{gap:7px}
-form span{padding:0 7px;font-size:14px}
-main>p{font-size:15px;margin-bottom:22px}
-.bmi-value{font-size:min(14vw,56px)}
-summary{font-size:14px}
+@media(min-width:761px){
+header{padding:10px 0}
+main{margin-top:4px}
+h1{font-size:34px}
+main>p{margin:8px auto 16px}
+form{padding:18px}
+form h2{margin-bottom:12px}
+.pair,.numbers{margin-bottom:10px}
+form span,select,button{height:40px}
+button{margin-top:12px}
+.help{margin-bottom:10px}
+details{padding:10px 18px;margin:10px auto}
+footer{margin-top:6px}
 }
-@media(max-width:420px){
+@media(max-width:900px){
+.grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+form,section{padding:18px}
+.current-result,.goal-result{padding:0 8px}
+.bmi-value{font-size:30px}
+.bmi-category{font-size:11px}
+section h2{font-size:16px}
+}
+@media(max-width:760px){
+header{padding:14px 0}
+main{max-width:520px;margin-top:10px}
+h1{font-size:30px}
+main>p{font-size:14px;margin-bottom:18px}
+.grid{grid-template-columns:100%;gap:14px}
+form,section{padding:20px}
+section{padding:24px 12px}
+.bmi-value{font-size:34px}
+section h2{font-size:16px}
+.goal-note{margin-top:22px}
+}
+@media(max-width:360px){
 .numbers{flex-wrap:wrap}
 .numbers label:first-child{flex-basis:100%}
+.current-result,.goal-result{padding:0 6px}
+.bmi-value{font-size:28px}
+.bmi-category{font-size:10px}
+section h2{font-size:14px}
+section h3{font-size:12px}
+.energy b{font-size:28px}
+header a{font-size:12px}
 }
-.help{font-size:13px;color:#576c74;margin:-12px 0 20px}
-.goal-note{font-size:13px;line-height:1.5;margin:12px 0 0}
-#goalCaption{margin:4px 0}
 </style>
 <header><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#087e70"/><path d="M6 21h7l4-11 6 20 4-9h7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>Баланс</strong><a href="#method">Как это работает?</a></header>
 <main>
@@ -89,7 +124,7 @@ summary{font-size:14px}
 <div class="numbers">
 <label>Желаемый вес <span><input name="goalWeight" inputmode="decimal" placeholder="Например, 60" aria-describedby="goalWeightHelp goalWeightError">кг</span><small id="goalWeightError"></small></label>
 </div>
-<p id="goalWeightHelp" class="help">Необязательно. Укажите вес, для которого хотите оценить потребность в калориях.</p>
+<p id="goalWeightHelp" class="help">Необязательно. Для оценки калорий при желаемом весе.</p>
 <label>Уровень активности
 <select name="activity">
 <option value="1.5">Низкий</option>
@@ -100,7 +135,7 @@ summary{font-size:14px}
 <button>Рассчитать <span>→</span></button>
 </form>
 <section tabindex="-1" aria-live="polite">
-<h2>Индекс массы тела</h2>
+<div class="current-result"><h2>Текущий вес</h2><h3>Индекс массы тела</h3>
 <div class="dial">
 <svg viewBox="0 0 300 160" aria-hidden="true">
 <defs><path id="arc" d="M14 150 A136 136 0 0 1 286 150" pathLength="100"/></defs><use href="#arc" stroke="#88bef8" stroke-dasharray="19 100"/>
@@ -112,12 +147,10 @@ summary{font-size:14px}
 <b class="bmi-value" id="bmi"></b><span class="bmi-category" id="category"></span>
 </div>
 <hr>
-<h2><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path fill="#ffb766" d="M10 1Q22 9 21 17A9 9 0 0 1 3 17Q3 12 7 9L8 14Q13 10 10 1"/><path fill="#ffe59e" d="M13 14Q20 23 12 25Q5 23 13 14"/></svg>Норма калорий</h2>
-<div class="energy"><b id="kcal"></b> ккал/сутки</div>
+<h3>Калории в день</h3>
+<div class="energy"><b id="kcal"></b><span>ккал/сутки</span></div>
 <div>Для поддержания текущего веса</div>
-<div class="goal-result">
-<hr>
-<h2>ИМТ при желаемом весе</h2>
+</div><div class="goal-result"><h2>Желаемый вес</h2><h3>Индекс массы тела</h3>
 <div class="dial">
 <svg viewBox="0 0 300 160" aria-hidden="true">
 <use href="#arc" stroke="#88bef8" stroke-dasharray="19 100"/>
@@ -128,13 +161,13 @@ summary{font-size:14px}
 </svg>
 <b class="bmi-value" id="goalBmi"></b><span class="bmi-category" id="goalCategory"></span>
 </div>
-<p id="goalBmiHint">Укажите желаемый вес в форме</p>
+<p id="goalBmiHint"></p>
 <hr>
-<h2>Калории при желаемом весе</h2>
-<div class="energy"><b id="goalKcal">—</b> ккал/сутки</div>
+<h3>Калории в день</h3>
+<div class="energy"><b id="goalKcal">—</b><span>ккал/сутки</span></div>
 <p id="goalCaption">Укажите желаемый вес в форме</p>
-<p class="goal-note">Оценка для поддержания желаемого веса при той же активности. Рацион для достижения цели зависит от темпа изменения веса.</p>
 </div>
+<p class="goal-note">Калории для поддержания веса при выбранной активности. Рацион для достижения цели зависит от темпа изменения веса.</p>
 </section>
 </div>
 <details id="method"><summary>Как рассчитываются показатели?</summary>
@@ -212,9 +245,9 @@ function render(submitted = false) {
     form.elements[key].setAttribute('aria-invalid', String(Boolean(message)))
   }
   renderDial(bmi, category, 'bmi', 'category', 'pointer', 'Проверьте поля')
-  renderDial(goalBmi, goalCategory, 'goalBmi', 'goalCategory', 'goalPointer', errors ? 'Проверьте поля' : '')
+  renderDial(goalBmi, goalCategory, 'goalBmi', 'goalCategory', 'goalPointer', errors ? 'Проверьте поля' : '—')
   byId('goalBmiHint').hidden = !errors && goalBmi !== null
-  byId('goalBmiHint').textContent = errors ? 'Проверьте поля в форме' : 'Укажите желаемый вес в форме'
+  byId('goalBmiHint').textContent = errors ? 'Проверьте поля в форме' : ''
   byId('kcal').textContent = errors ? '—' : kcal.toLocaleString('ru-RU')
   byId('goalKcal').textContent = errors || goalKcal === null ? '—' : goalKcal.toLocaleString('ru-RU')
   byId('goalCaption').textContent = errors ? 'Проверьте поля' : goalKcal === null ?
