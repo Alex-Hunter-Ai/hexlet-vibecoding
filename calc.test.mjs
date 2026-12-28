@@ -63,3 +63,27 @@ test('ИМТ желаемого веса и границы категорий', 
   assert.equal(calculate(sample).goalBmi, null)
   assert.equal(calculate(sample).goalCategory, null)
 })
+test('Калории на период снижения веса и допустимые сроки', () => {
+  for (const [days, expected] of [[90,2050],[180,2264],[750,2426]]) {
+    const result = calculate({...sample, goalWeight:60, days})
+    assert.equal(result.planKcal, expected)
+    assert.equal(result.kcal, 2523)
+    assert.equal(result.goalKcal, 2433)
+  }
+  assert.equal(calculate({...sample, sex:'m', age:47, height:178, weight:125, goalWeight:78, days:365}).planKcal, 2424)
+})
+test('Срок должен быть целым числом от 90 до 750', () => {
+  for (const days of ['',89,751,-90,'abc',90.5,'1e2']) {
+    assert.ok(calculate({...sample,goalWeight:60,days}).errors.days)
+  }
+})
+test('Не выдаём неподходящий рацион для снижения веса', () => {
+  for (const goalWeight of [undefined,65,70,40]) {
+    assert.equal(calculate({...sample,goalWeight}).planKcal, null)
+  }
+  const extreme = calculate({...sample,sex:'m',age:47,height:178,weight:125,goalWeight:78,days:90})
+  assert.equal(extreme.planKcal,null)
+  assert.match(extreme.planMessage,/Увеличьте срок/)
+  const low = calculate({...sample,age:78,goalWeight:54,days:90,activity:1.5})
+  assert.equal(low.planKcal,null)
+})
