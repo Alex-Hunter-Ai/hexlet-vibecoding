@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Баланс — калькулятор ИМТ и калорий</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f6;color:#152f39;font:16px/1.45 Arial,sans-serif}
+header,strong,h2,.pair,.numbers,form span{display:flex;align-items:center}
+header{max-width:1160px;margin:auto;padding:24px;justify-content:space-between}
+strong{font-size:25px;letter-spacing:-1px;gap:10px}
+a{color:#08776b;text-decoration:none;font-weight:bold;font-size:14px}
+main{width:min(960px,92%);margin:34px auto;text-align:center}
+h1{font-size:clamp(32px,4vw,48px);line-height:1.12;letter-spacing:-.045em;margin:0}
+main>p,footer,#hint{color:#576c74}
+main>p{margin:14px auto 36px;font-size:17px}
+.grid{display:grid;grid-template-columns:1.14fr 1fr;gap:22px}
+form,section,details{border-radius:24px;padding:32px;background:white;box-shadow:0 6px 26px #173a4108;border:1px solid #e1e9e7;text-align:left;min-width:0}
+h2{font-size:23px;margin:0 0 22px;letter-spacing:-.03em}
+fieldset,legend{margin:0;padding:0;border:0;min-width:0}
+label,legend,summary{font-size:15px;font-weight:600}
+.pair,.numbers{gap:12px;margin:8px 0 21px;align-items:start}
+label{flex:1;min-width:0}
+form span,select{height:50px;border:1px solid #cddad9;border-radius:12px;padding:0 14px;color:#62757d;font-weight:400}
+.pair span{justify-content:center;cursor:pointer;font-weight:600}
+input[type=radio]{position:absolute;opacity:0;width:1px}
+:checked+span{background:#e5f7f2;color:#047366;border:1.5px solid #088776}
+:focus-visible+span,.numbers span:focus-within,select:focus{outline:2px solid #088776}
+.numbers span,select{margin-top:8px}
+input,select,button{width:100%;font:16px Arial;color:#152f39;background:white;min-width:0}
+input{border:none;outline:none;padding:0;font-size:18px}
+small{color:#ae2727}
+span:has([aria-invalid=true]){border-color:#ae2727}
+#hint,footer{font-size:14px;margin-top:8px}
+button{border:none;border-radius:13px;background:#087d70;color:white;font-weight:bold;margin-top:25px;height:54px;cursor:pointer}
+button:hover{background:#05675e}
+button span{display:inline;padding:0 0 0 10px;color:white;border:none;font-size:22px;vertical-align:-1px}
+section{background:#152f3c;color:#c0d2d7;text-align:center;display:flex;flex-direction:column;justify-content:center}
+section h2{justify-content:center;color:white;gap:7px;font-size:20px;margin-bottom:16px}
+.dial{position:relative;width:min(300px,100%);margin:0 auto}
+.dial svg{display:block;width:100%}
+#arc{fill:none;stroke-width:14;stroke-linecap:round}
+#bmi,#category{position:absolute;left:0;width:100%}
+#bmi{bottom:19%;font-size:56px;letter-spacing:-2px;color:white;line-height:1.15}
+#category{bottom:0;font-weight:bold}
+hr{width:100%;border:0;border-top:1px solid #ffffff30;margin:29px 0}
+.energy{color:#72ebca;font-size:18px;margin:-8px 0 0}
+.energy b{font-size:46px;letter-spacing:-1px}
+details{margin:20px auto;padding:20px 26px;border-radius:16px}
+summary{cursor:pointer;list-style:none;font-size:16px}
+summary:after{content:'+';float:right;color:#08776b;font-size:21px;line-height:1}
+details[open] summary:after{content:'−'}
+@media(max-width:780px){
+.grid{grid-template-columns:100%;gap:16px}
+main{max-width:520px;margin:18px auto}
+header{padding:18px 4%}
+form,section,details{padding:20px}
+.pair,.numbers{gap:7px}
+form span{padding:0 7px;font-size:14px}
+main>p{font-size:15px;margin-bottom:22px}
+#bmi{font-size:min(14vw,56px)}
+summary{font-size:14px}
+}
+@media(max-width:420px){
+.numbers{flex-wrap:wrap}
+.numbers label:first-child{flex-basis:100%}
+}
+.help{font-size:13px;color:#576c74;margin:-12px 0 20px}
+.goal-note{font-size:13px;line-height:1.5;margin:12px 0 0}
+#goalCaption{margin:4px 0}
+</style>
+<header><strong><svg width="37" height="37" viewBox="0 0 40 40"><rect width="40" height="40" rx="13" fill="#087e70"/><path d="M6 21h7l4-11 6 20 4-9h7" fill="none" stroke="white" stroke-width="3" stroke-linejoin="round"/></svg>Баланс</strong><a href="#method">Как это работает?</a></header>
+<main>
+<h1>Калькулятор ИМТ и калорий</h1>
+<p>Узнайте свой индекс массы тела и суточную норму калорий для поддержания веса</p>
+<div class="grid">
+<form novalidate>
+<h2>Ваши параметры</h2>
+<fieldset><legend>Пол для расчёта</legend>
+<div class="pair">
+<label><input type="radio" name="sex" value="f" checked><span>♀ &nbsp; Женский</span></label>
+<label><input type="radio" name="sex" value="m"><span>♂ &nbsp; Мужской</span></label>
+</div></fieldset>
+<div class="numbers">
+<label>Возраст<span><input name="age" inputmode="numeric" value="30" aria-describedby="ageError">лет</span><small id="ageError"></small></label>
+<label>Рост<span><input name="height" inputmode="decimal" value="170" aria-describedby="heightError">см</span><small id="heightError"></small></label>
+<label>Текущий вес<span><input name="weight" inputmode="decimal" value="65" aria-describedby="weightError">кг</span><small id="weightError"></small></label>
+</div>
+<div class="numbers">
+<label>Желаемый вес <span><input name="goalWeight" inputmode="decimal" placeholder="Например, 60" aria-describedby="goalWeightHelp goalWeightError">кг</span><small id="goalWeightError"></small></label>
+</div>
+<p id="goalWeightHelp" class="help">Необязательно. Укажите вес, для которого хотите оценить потребность в калориях.</p>
+<label>Уровень активности
+<select name="activity">
+<option value="1.5">Низкий</option>
+<option value="1.8" selected>Умеренный</option>
+<option value="2.2">Высокий</option>
+</select></label>
+<div id="hint"></div>
+<button>Рассчитать <span>→</span></button>
+</form>
+<section tabindex="-1" aria-live="polite">
+<h2>Индекс массы тела</h2>
+<div class="dial">
+<svg viewBox="0 0 300 160" aria-hidden="true">
+<defs><path id="arc" d="M14 150 A136 136 0 0 1 286 150" pathLength="100"/></defs><use href="#arc" stroke="#88bef8" stroke-dasharray="19 100"/>
+<use href="#arc" style="stroke:#60e1b5;stroke-dasharray:30 100;stroke-dashoffset:-22"/>
+<use href="#arc" style="stroke:#ffd175;stroke-dasharray:21 100;stroke-dashoffset:-55"/>
+<use href="#arc" style="stroke:#ff9284;stroke-dasharray:21 100;stroke-dashoffset:-79"/>
+<circle id="pointer" cx="14" cy="150" r="10" stroke="white" stroke-width="4" fill="#122d39"/>
+</svg>
+<b id="bmi"></b><span id="category"></span>
+</div>
+<hr>
+<h2><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path fill="#ffb766" d="M10 1Q22 9 21 17A9 9 0 0 1 3 17Q3 12 7 9L8 14Q13 10 10 1"/><path fill="#ffe59e" d="M13 14Q20 23 12 25Q5 23 13 14"/></svg>Норма калорий</h2>
+<div class="energy"><b id="kcal"></b> ккал/сутки</div>
+<div>Для поддержания текущего веса</div>
+<div class="goal-result">
+<hr>
+<h2>Калории при желаемом весе</h2>
+<div class="energy"><b id="goalKcal">—</b> ккал/сутки</div>
+<p id="goalCaption">Укажите желаемый вес в форме</p>
+<p class="goal-note">Оценка для поддержания желаемого веса при той же активности. Рацион для достижения цели зависит от темпа изменения веса.</p>
+</div>
+</section>
+</div>
+<details id="method"><summary>Как рассчитываются показатели?</summary>
+<p>ИМТ — вес в килограммах, делённый на квадрат роста в метрах. Категорию определяем до округления. Границы категорий — 18,5, 25 и 30. ИМТ не различает мышцы и жир.</p>
+<p>По формуле Миффлина — Сан Жеора расход в покое равен 10 × вес (кг) + 6,25 × рост (см) − 5 × возраст (лет) и поправка +5 для мужчин или −161 для женщин. Умножаем расход на примерный коэффициент активности за весь день (1,5, 1,8 или 2,2).</p>
+<p>Для желаемого веса используем ту же формулу, подставляя указанную массу. Возраст, рост, пол и активность остаются прежними. Это оценка поддержания веса после достижения цели. Она не задаёт дефицит, избыток калорий или срок изменения веса.</p>
+<p>Расчёт ориентировочный, для взрослых 20–78 лет вне беременности и грудного вскармливания. Индивидуальные потребности могут отличаться. Это не диагноз и не назначение диеты.</p>
+</details>
+<footer>Для взрослых 20–78 лет · Данные остаются в вашем браузере</footer>
+</main>
+<script>
+const limits = { age: [20, 78], height: [100, 250], weight: [30, 350], goalWeight: [30, 350] }
+
+function calculate(data) {
+  const errors = {}
+  const values = {}
+  for (const [key, [min, max]] of Object.entries(limits)) {
+    const raw = String(data[key] ?? '').trim().replace(',', '.')
+    if (key === 'goalWeight' && raw === '') continue
+    const pattern = key === 'age' ? /^\d+$/ : /^\d+(\.\d+)?$/
+    if (!pattern.test(raw) || +raw < min || +raw > max) {
+      errors[key] = raw ? 'Введите ' + min + '–' + max : 'Заполните поле'
+    }
+    values[key] = Number(raw)
+  }
+  if (Object.keys(errors).length) return { errors }
+  const { age, height, weight } = values
+  const bmi = weight / ((height / 100) ** 2)
+  const rest = 10 * weight + 6.25 * height - 5 * age + (data.sex === 'm' ? 5 : -161)
+  const category = [18.5, 25, 30, Infinity].findIndex(limit => bmi < limit)
+  const goalKcal = values.goalWeight === undefined ? null :
+    Math.round((rest + 10 * (values.goalWeight - weight)) * Number(data.activity))
+  return { bmi, category, kcal: Math.round(rest * Number(data.activity)), goalKcal }
+}
+
+const form = document.querySelector('form')
+const panel = document.querySelector('section')
+const byId = id => document.getElementById(id)
+const descriptions = {
+  '1.5': 'Сидячая работа, мало движения в течение дня',
+  '1.8': 'Много ходьбы, регулярные тренировки',
+  '2.2': 'Тяжёлый физический труд или интенсивный спорт'
+}
+
+function render(submitted = false) {
+  const data = Object.fromEntries(new FormData(form))
+  byId('hint').textContent = descriptions[data.activity]
+  const { errors, bmi, category, kcal, goalKcal } = calculate(data)
+  for (const key of ['age', 'height', 'weight', 'goalWeight']) {
+    const message = errors?.[key] || ''
+    byId(key + 'Error').textContent = message
+    form.elements[key].setAttribute('aria-invalid', String(Boolean(message)))
+  }
+  byId('pointer').style.display = errors ? 'none' : ''
+  byId('bmi').textContent = errors ? '—' : bmi.toFixed(1).replace('.', ',')
+  byId('kcal').textContent = errors ? '—' : kcal.toLocaleString('ru-RU')
+  byId('goalKcal').textContent = errors || goalKcal === null ? '—' : goalKcal.toLocaleString('ru-RU')
+  byId('goalCaption').textContent = errors ? 'Проверьте поля' : goalKcal === null ?
+    'Укажите желаемый вес в форме' : 'Для поддержания желаемого веса'
+  byId('category').textContent = errors ? 'Проверьте поля' :
+    ['Дефицит веса', 'Норма', 'Избыточный вес', 'Ожирение'][category]
+  byId('category').style.color = ['#88bef8','#60e1b5','#ffd175','#ff9284'][category] || 'white'
+  if (errors) {
+    if (submitted) form.querySelector('[aria-invalid=true]').focus()
+    return
+  }
+  // Map each BMI interval to its coloured segment, clamping the open ends.
+  const bounds = [14, 18.5, 25, 30, 40]
+  const start = [0, 22, 55, 79][category]
+  const end = [19, 52, 76, 100][category]
+  const fraction = (bmi - bounds[category]) / (bounds[category + 1] - bounds[category])
+  const angle = 1.8 * (start + (end - start) * Math.max(0, Math.min(1, fraction)))
+  byId('pointer').setAttribute('transform', 'rotate(' + angle + ' 150 150)')
+  if (submitted) panel.focus()
+}
+
+form.addEventListener('input', () => render())
+form.addEventListener('submit', event => {
+  event.preventDefault()
+  render(true)
+})
+document.querySelector('header a').onclick = () => { byId('method').open = true }
+render()
+</script>
+</html>
