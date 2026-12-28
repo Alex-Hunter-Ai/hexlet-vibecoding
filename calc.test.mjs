@@ -33,3 +33,22 @@ test('Ошибки ввода', () => {
     for (const value of invalid) assert.ok(calculate({...sample,[key]:value}).errors[key])
   }
 })
+
+test('Желаемый вес ниже, выше и равен текущему', () => {
+  for (const [goalWeight, expected] of [[60,2433],[70,2613],[65,2523],['60,5',2442]]) {
+    assert.equal(calculate({...sample, goalWeight}).goalKcal, expected)
+    assert.equal(calculate({...sample, goalWeight}).kcal, 2523)
+  }
+})
+test('Желаемый вес необязателен', () => {
+  assert.equal(calculate(sample).goalKcal, null)
+  assert.equal(calculate({...sample, goalWeight:' '}).goalKcal, null)
+})
+test('Проверка желаемого веса', () => {
+  for (const goalWeight of ['abc',0,-60,29,351,'1e2']) {
+    assert.ok(calculate({...sample, goalWeight}).errors.goalWeight)
+  }
+  for (const goalWeight of [30,350]) {
+    assert.ok(calculate({...sample, goalWeight}).goalKcal > 0)
+  }
+})
