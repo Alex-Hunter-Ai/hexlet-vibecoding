@@ -77,13 +77,17 @@ test('Срок должен быть целым числом от 90 до 750', 
     assert.ok(calculate({...sample,goalWeight:60,days}).errors.days)
   }
 })
-test('Не выдаём неподходящий рацион для снижения веса', () => {
+test('Отмечаем неподходящие результаты предупреждением', () => {
   for (const goalWeight of [undefined,65,70,40]) {
     assert.equal(calculate({...sample,goalWeight}).planKcal, null)
   }
   const extreme = calculate({...sample,sex:'m',age:47,height:178,weight:125,goalWeight:78,days:90})
-  assert.equal(extreme.planKcal,null)
+  assert.equal(extreme.planKcal,-606)
+  assert.equal(extreme.planWarning,true)
+  assert.match(extreme.planMessage,/Не используйте/)
   assert.match(extreme.planMessage,/Увеличьте срок/)
   const low = calculate({...sample,age:78,goalWeight:54,days:90,activity:1.5})
-  assert.equal(low.planKcal,null)
+  assert.equal(low.planKcal,719)
+  assert.equal(low.planWarning,true)
+  assert.equal(calculate({...sample,goalWeight:60}).planWarning,false)
 })

@@ -110,7 +110,7 @@ header a{font-size:12px}
 .plan-result .energy{text-align:center;margin:0}
 .plan-result .energy b{font-size:28px}
 #planMessage{grid-column:1/-1;font-size:12px;line-height:1.4;margin:8px 0 0}
-.plan-warning{color:#ffd175}
+.plan-warning{color:#ff9284}
 @media(min-width:761px){
 section{padding:20px}
 section h2{margin-bottom:10px}
@@ -188,7 +188,7 @@ hr{margin:22px 0 14px}
 <p id="goalCaption">Укажите желаемый вес в форме</p>
 </div>
 <div class="plan-result">
-<div><h2>На период снижения веса</h2><p id="planPeriod"></p></div>
+<div><h2 id="planTitle">На период снижения веса</h2><p id="planPeriod"></p></div>
 <div class="energy"><b id="planKcal">—</b><span>ккал/сутки</span></div>
 <p id="planMessage"></p>
 </div>
@@ -199,7 +199,7 @@ hr{margin:22px 0 14px}
 <p>По формуле Миффлина — Сан Жеора расход в покое равен 10 × вес (кг) + 6,25 × рост (см) − 5 × возраст (лет) и поправка +5 для мужчин или −161 для женщин. Умножаем расход на примерный коэффициент активности за весь день (1,5, 1,8 или 2,2).</p>
 <p>Для желаемого веса используем ту же формулу, подставляя указанную массу. Возраст, рост, пол и активность остаются прежними. Это оценка поддержания веса после достижения цели. Эти показатели отличаются от ориентира калорий на период снижения веса.</p>
 <p>Для снижения веса используем грубое приближение 7700 ккал на килограмм. Из среднего расхода на поддержание текущего и желаемого веса вычитаем (текущий вес − желаемый вес) × 7700 / число дней. Получаем средний ориентир калорий на весь период. Обмен веществ и состав тела меняются, поэтому формула не гарантирует достижение веса к сроку, особенно на длинных периодах. Пересчитывайте оценку по мере изменения веса.</p>
-<p>Для самостоятельного расчёта не показываем рацион ниже 1200 ккал/сутки для женщин, 1500 для мужчин, дефицит свыше 1000 ккал/сутки и цель с ИМТ ниже 18,5. Это ограничения калькулятора, а не универсальная граница безопасности. Индивидуальный рацион подбирается со специалистом.</p>
+<p>Если расчёт ниже 1200 ккал/сутки для женщин, 1500 для мужчин или дефицит превышает 1000 ккал/сутки, число и предупреждение выделяем красным. Это математический результат вне рекомендуемых условий применения, его нельзя использовать как рацион. Отрицательное число означает, что такой срок несовместим с моделью. При целевом ИМТ ниже 18,5 расчёт рациона не выдаём. Пороговые значения не гарантируют индивидуальную безопасность.</p>
 <p>Расчёт ориентировочный, для взрослых 20–78 лет вне беременности и грудного вскармливания. Индивидуальные потребности могут отличаться. Это не диагноз и не назначение диеты.</p>
 </details>
 <footer>Для взрослых 20–78 лет · Расчёт носит рекомендательный характер</footer>
@@ -238,8 +238,8 @@ function calculate(data) {
 
 function calculatePlan(values, rest, activity, sex, goalBmi) {
   const { weight, goalWeight, days } = values
-  const unavailable = message => ({ planKcal: null, planMessage: message })
-  if (goalWeight === undefined) return unavailable('Укажите желаемый вес для расчёта.')
+  const unavailable = (message, planWarning = true) => ({ planKcal: null, planMessage: message, planWarning })
+  if (goalWeight === undefined) return unavailable('Укажите желаемый вес для расчёта.', false)
   if (goalWeight >= weight) return unavailable('Для снижения веса желаемый вес должен быть меньше текущего.')
   if (goalBmi < 18.5) return unavailable('Желаемый вес соответствует дефициту массы тела. Обсудите цель с врачом.')
   const deficit = (weight - goalWeight) * 7700 / days
@@ -248,10 +248,15 @@ function calculatePlan(values, rest, activity, sex, goalBmi) {
   // Product guardrails for an unsupervised, approximate adult calculator.
   const minimum = sex === 'm' ? 1500 : 1200
   if (deficit > 1000 || planKcal < minimum) {
-    return unavailable('Срок требует слишком большого ограничения калорий. Увеличьте срок или обсудите цель со специалистом.')
+    return {
+      planKcal: Math.round(planKcal),
+      planWarning: true,
+      planMessage: 'Срок требует слишком большого ограничения калорий. Не используйте это число как рацион. Увеличьте срок или обсудите цель со специалистом.'
+    }
   }
   return {
     planKcal: Math.round(planKcal),
+    planWarning: false,
     planMessage: 'Средний ориентир на период снижения веса. Темп может отличаться. Пересчитывайте по мере изменения веса.'
   }
 }
@@ -285,7 +290,7 @@ function renderDial(bmi, category, valueId, categoryId, pointerId, emptyText) {
 function render(submitted = false) {
   const data = Object.fromEntries(new FormData(form))
   byId('hint').textContent = descriptions[data.activity]
-  const { errors, bmi, category, kcal, goalKcal, goalBmi, goalCategory, planKcal, planMessage } = calculate(data)
+  const { errors, bmi, category, kcal, goalKcal, goalBmi, goalCategory, planKcal, planMessage, planWarning } = calculate(data)
   for (const key of ['age', 'height', 'weight', 'goalWeight', 'days']) {
     const message = errors?.[key] || ''
     byId(key + 'Error').textContent = message
@@ -302,7 +307,11 @@ function render(submitted = false) {
   byId('planKcal').textContent = errors || planKcal === null ? '—' : planKcal.toLocaleString('ru-RU')
   byId('planPeriod').textContent = errors ? '' : 'Срок — ' + data.days + ' дней'
   byId('planMessage').textContent = errors ? 'Проверьте поля в форме' : planMessage
-  byId('planMessage').classList.toggle('plan-warning', !errors && planKcal === null && goalKcal !== null)
+  const showPlanWarning = !errors && Boolean(planWarning)
+  byId('planMessage').classList.toggle('plan-warning', showPlanWarning)
+  byId('planKcal').classList.toggle('plan-warning', showPlanWarning)
+  byId('planTitle').textContent = showPlanWarning && planKcal !== null ?
+    'Расчётное значение, не рацион' : 'На период снижения веса'
   if (errors) {
     if (submitted) form.querySelector('[aria-invalid=true]').focus()
     return
