@@ -40,9 +40,9 @@ section h2{justify-content:center;color:white;gap:7px;font-size:20px;margin-bott
 .dial{position:relative;width:min(300px,100%);margin:0 auto}
 .dial svg{display:block;width:100%}
 #arc{fill:none;stroke-width:14;stroke-linecap:round}
-#bmi,#category{position:absolute;left:0;width:100%}
-#bmi{bottom:19%;font-size:56px;letter-spacing:-2px;color:white;line-height:1.15}
-#category{bottom:0;font-weight:bold}
+.bmi-value,.bmi-category{position:absolute;left:0;width:100%}
+.bmi-value{bottom:19%;font-size:56px;letter-spacing:-2px;color:white;line-height:1.15}
+.bmi-category{bottom:0;font-weight:bold}
 hr{width:100%;border:0;border-top:1px solid #ffffff30;margin:29px 0}
 .energy{color:#72ebca;font-size:18px;margin:-8px 0 0}
 .energy b{font-size:46px;letter-spacing:-1px}
@@ -58,7 +58,7 @@ form,section,details{padding:20px}
 .pair,.numbers{gap:7px}
 form span{padding:0 7px;font-size:14px}
 main>p{font-size:15px;margin-bottom:22px}
-#bmi{font-size:min(14vw,56px)}
+.bmi-value{font-size:min(14vw,56px)}
 summary{font-size:14px}
 }
 @media(max-width:420px){
@@ -109,13 +109,26 @@ summary{font-size:14px}
 <use href="#arc" style="stroke:#ff9284;stroke-dasharray:21 100;stroke-dashoffset:-79"/>
 <circle id="pointer" cx="14" cy="150" r="10" stroke="white" stroke-width="4" fill="#122d39"/>
 </svg>
-<b id="bmi"></b><span id="category"></span>
+<b class="bmi-value" id="bmi"></b><span class="bmi-category" id="category"></span>
 </div>
 <hr>
 <h2><svg width="24" height="26" viewBox="0 0 24 26" aria-hidden="true"><path fill="#ffb766" d="M10 1Q22 9 21 17A9 9 0 0 1 3 17Q3 12 7 9L8 14Q13 10 10 1"/><path fill="#ffe59e" d="M13 14Q20 23 12 25Q5 23 13 14"/></svg>Норма калорий</h2>
 <div class="energy"><b id="kcal"></b> ккал/сутки</div>
 <div>Для поддержания текущего веса</div>
 <div class="goal-result">
+<hr>
+<h2>ИМТ при желаемом весе</h2>
+<div class="dial">
+<svg viewBox="0 0 300 160" aria-hidden="true">
+<use href="#arc" stroke="#88bef8" stroke-dasharray="19 100"/>
+<use href="#arc" style="stroke:#60e1b5;stroke-dasharray:30 100;stroke-dashoffset:-22"/>
+<use href="#arc" style="stroke:#ffd175;stroke-dasharray:21 100;stroke-dashoffset:-55"/>
+<use href="#arc" style="stroke:#ff9284;stroke-dasharray:21 100;stroke-dashoffset:-79"/>
+<circle id="goalPointer" cx="14" cy="150" r="10" stroke="white" stroke-width="4" fill="#122d39"/>
+</svg>
+<b class="bmi-value" id="goalBmi"></b><span class="bmi-category" id="goalCategory"></span>
+</div>
+<p id="goalBmiHint">Укажите желаемый вес в форме</p>
 <hr>
 <h2>Калории при желаемом весе</h2>
 <div class="energy"><b id="goalKcal">—</b> ккал/сутки</div>
@@ -135,6 +148,10 @@ summary{font-size:14px}
 <script>
 const limits = { age: [20, 78], height: [100, 250], weight: [30, 350], goalWeight: [30, 350] }
 
+function bmiCategory(bmi) {
+  return [18.5, 25, 30, Infinity].findIndex(limit => bmi < limit)
+}
+
 function calculate(data) {
   const errors = {}
   const values = {}
@@ -151,10 +168,12 @@ function calculate(data) {
   const { age, height, weight } = values
   const bmi = weight / ((height / 100) ** 2)
   const rest = 10 * weight + 6.25 * height - 5 * age + (data.sex === 'm' ? 5 : -161)
-  const category = [18.5, 25, 30, Infinity].findIndex(limit => bmi < limit)
+  const category = bmiCategory(bmi)
   const goalKcal = values.goalWeight === undefined ? null :
     Math.round((rest + 10 * (values.goalWeight - weight)) * Number(data.activity))
-  return { bmi, category, kcal: Math.round(rest * Number(data.activity)), goalKcal }
+  const goalBmi = values.goalWeight === undefined ? null : values.goalWeight / ((height / 100) ** 2)
+  const goalCategory = goalBmi === null ? null : bmiCategory(goalBmi)
+  return { goalBmi, goalCategory, bmi, category, kcal: Math.round(rest * Number(data.activity)), goalKcal }
 }
 
 const form = document.querySelector('form')
@@ -166,35 +185,44 @@ const descriptions = {
   '2.2': 'Тяжёлый физический труд или интенсивный спорт'
 }
 
-function render(submitted = false) {
-  const data = Object.fromEntries(new FormData(form))
-  byId('hint').textContent = descriptions[data.activity]
-  const { errors, bmi, category, kcal, goalKcal } = calculate(data)
-  for (const key of ['age', 'height', 'weight', 'goalWeight']) {
-    const message = errors?.[key] || ''
-    byId(key + 'Error').textContent = message
-    form.elements[key].setAttribute('aria-invalid', String(Boolean(message)))
-  }
-  byId('pointer').style.display = errors ? 'none' : ''
-  byId('bmi').textContent = errors ? '—' : bmi.toFixed(1).replace('.', ',')
-  byId('kcal').textContent = errors ? '—' : kcal.toLocaleString('ru-RU')
-  byId('goalKcal').textContent = errors || goalKcal === null ? '—' : goalKcal.toLocaleString('ru-RU')
-  byId('goalCaption').textContent = errors ? 'Проверьте поля' : goalKcal === null ?
-    'Укажите желаемый вес в форме' : 'Для поддержания желаемого веса'
-  byId('category').textContent = errors ? 'Проверьте поля' :
-    ['Дефицит веса', 'Норма', 'Избыточный вес', 'Ожирение'][category]
-  byId('category').style.color = ['#88bef8','#60e1b5','#ffd175','#ff9284'][category] || 'white'
-  if (errors) {
-    if (submitted) form.querySelector('[aria-invalid=true]').focus()
-    return
-  }
-  // Map each BMI interval to its coloured segment, clamping the open ends.
+function renderDial(bmi, category, valueId, categoryId, pointerId, emptyText) {
+  const available = Number.isFinite(bmi)
+  byId(pointerId).style.display = available ? '' : 'none'
+  byId(valueId).textContent = available ? bmi.toFixed(1).replace('.', ',') : '—'
+  byId(categoryId).textContent = available ?
+    ['Дефицит веса', 'Норма', 'Избыточный вес', 'Ожирение'][category] : emptyText
+  byId(categoryId).style.color = available ?
+    ['#88bef8','#60e1b5','#ffd175','#ff9284'][category] : 'white'
+  if (!available) return
   const bounds = [14, 18.5, 25, 30, 40]
   const start = [0, 22, 55, 79][category]
   const end = [19, 52, 76, 100][category]
   const fraction = (bmi - bounds[category]) / (bounds[category + 1] - bounds[category])
   const angle = 1.8 * (start + (end - start) * Math.max(0, Math.min(1, fraction)))
-  byId('pointer').setAttribute('transform', 'rotate(' + angle + ' 150 150)')
+  byId(pointerId).setAttribute('transform', 'rotate(' + angle + ' 150 150)')
+}
+
+function render(submitted = false) {
+  const data = Object.fromEntries(new FormData(form))
+  byId('hint').textContent = descriptions[data.activity]
+  const { errors, bmi, category, kcal, goalKcal, goalBmi, goalCategory } = calculate(data)
+  for (const key of ['age', 'height', 'weight', 'goalWeight']) {
+    const message = errors?.[key] || ''
+    byId(key + 'Error').textContent = message
+    form.elements[key].setAttribute('aria-invalid', String(Boolean(message)))
+  }
+  renderDial(bmi, category, 'bmi', 'category', 'pointer', 'Проверьте поля')
+  renderDial(goalBmi, goalCategory, 'goalBmi', 'goalCategory', 'goalPointer', errors ? 'Проверьте поля' : '')
+  byId('goalBmiHint').hidden = !errors && goalBmi !== null
+  byId('goalBmiHint').textContent = errors ? 'Проверьте поля в форме' : 'Укажите желаемый вес в форме'
+  byId('kcal').textContent = errors ? '—' : kcal.toLocaleString('ru-RU')
+  byId('goalKcal').textContent = errors || goalKcal === null ? '—' : goalKcal.toLocaleString('ru-RU')
+  byId('goalCaption').textContent = errors ? 'Проверьте поля' : goalKcal === null ?
+    'Укажите желаемый вес в форме' : 'Для поддержания желаемого веса'
+  if (errors) {
+    if (submitted) form.querySelector('[aria-invalid=true]').focus()
+    return
+  }
   if (submitted) panel.focus()
 }
 

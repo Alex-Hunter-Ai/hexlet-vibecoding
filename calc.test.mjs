@@ -52,3 +52,14 @@ test('Проверка желаемого веса', () => {
     assert.ok(calculate({...sample, goalWeight}).goalKcal > 0)
   }
 })
+
+test('ИМТ желаемого веса и границы категорий', () => {
+  for (const [goalWeight, category] of [[73.9,0],[74,1],[100,2],[120,3]]) {
+    const result = calculate({...sample, height:200, goalWeight})
+    assert.equal(result.goalBmi, goalWeight / 4)
+    assert.equal(result.goalCategory, category)
+  }
+  assert.equal(calculate({...sample, goalWeight:60}).goalBmi.toFixed(1), '20.8')
+  assert.equal(calculate(sample).goalBmi, null)
+  assert.equal(calculate(sample).goalCategory, null)
+})
